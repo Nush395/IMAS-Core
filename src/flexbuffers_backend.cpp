@@ -1,6 +1,7 @@
 #include "flexbuffers_backend.h"
 
 #include <algorithm>
+#include <cstring>
 #include <sstream>
 
 #define ENDIAN_MARKER_VALUE uint32_t(0x01020304)
@@ -24,7 +25,7 @@
  * An IDS is serialized as:
  *      [endian_marker, fieldname1, {field1}, fieldname2, {field2}, ...],
  * where:
- * 
+ *
  * - endian_marker is the binary representation (flexbuffers::Blob) of the
  *   integer 0x01020304. The serializer backend does not support byte swapping.
  *   Instead an error is raised if the endianness is not as expected.
@@ -41,13 +42,13 @@
  *             underlying data (array)
  *      - If the field is an array of structures, this is a single item: a
  *        flexbuffers::Vector with one item per structure in the AoS.
- * 
+ *
  *        The structure is another Vector, with a similar structure as the root
  *        IDS, except that the endian_marker is omitted.
- * 
+ *
  * Example:
  * --------
- * 
+ *
  * For a very small example core_profiles IDS
  *      core_profiles
  *      ├── ids_properties
@@ -66,7 +67,7 @@
  *      │   │   └── rho_tor_norm: array([0. , 0.5, 1. ])
  *      │   └── t_i_average: array([4., 3., 2.])
  *      └── time: array([0.])
- * 
+ *
  * The serialized format can be inspected with the Python API of flexbuffers.
  * The output is annotated to highlight different elements
  *      $ python
@@ -166,7 +167,9 @@ void FlexbuffersBackend::beginAction(OperationContext* ctx) {
         _push_element_map(root.AsVector());
         // Check that we have the same endian-ness as the machine that
         // serialized
-        uint32_t endian_marker = *reinterpret_cast<const uint32_t*>(_cur_vector.top()[0].AsBlob().data());
+        uint32_t endian_marker;
+        auto blob = _cur_vector.top()[0].AsBlob();
+        memcpy(&endian_marker, blob.data(), sizeof(endian_marker));
         if (endian_marker != ENDIAN_MARKER_VALUE) {
             std::stringstream ss;
             ss << "Error when deserializing data: expected endian marker 0x";
@@ -350,7 +353,7 @@ int FlexbuffersBackend::readData(
         // Assign to data
         *data = tmp;
         return 1;
-    } 
+    }
     if (_builder)
         throw ALBackendException("Cannot read data when serializing.");
 
@@ -387,7 +390,7 @@ void FlexbuffersBackend::deleteData(OperationContext* ctx, std::string path) {
 
 
 void FlexbuffersBackend::get_occurrences(
-    Context* ctx, 
+    Context* ctx,
     const char* ids_name,
     int** occurrences_list,
     int* size
