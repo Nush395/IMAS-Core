@@ -7,9 +7,9 @@
 #include <math.h>
 
 
-HDF5DataSetHandler::HDF5DataSetHandler(bool writing_mode_, uri::Uri uri):dataset_rank(-1), AOSRank(0), immutable(true), 
-shape_dataset(false), slice_mode(false), slices_extension(0), timed_AOS_index(-1), isTimed(false), timeWriteOffset(0), datatype(-1), dataset_id(-1), 
-dtype_id(-1), request_dim(-1), dataspace_id(-1), compression_enabled(true), useBuffering(true), chunk_cache_size(READ_CHUNK_CACHE_SIZE), 
+HDF5DataSetHandler::HDF5DataSetHandler(bool writing_mode_, uri::Uri uri):dataset_rank(-1), AOSRank(0), immutable(true),
+shape_dataset(false), slice_mode(false), slices_extension(0), timed_AOS_index(-1), isTimed(false), timeWriteOffset(0), datatype(-1), dataset_id(-1),
+dtype_id(-1), request_dim(-1), dataspace_id(-1), compression_enabled(true), useBuffering(true), chunk_cache_size(READ_CHUNK_CACHE_SIZE),
 write_chunk_cache_size(WRITE_CHUNK_CACHE_SIZE), requests_arrctx_indices(), requests_shapes(), full_int_data_set_buffer(NULL), full_double_data_set_buffer(NULL)
 {
     //H5Eset_auto2(H5E_DEFAULT, NULL, NULL);
@@ -17,7 +17,7 @@ write_chunk_cache_size(WRITE_CHUNK_CACHE_SIZE), requests_arrctx_indices(), reque
     bool readBuffering;
 	bool writeBuffering;
 	hdf5_utils.setDefaultOptions(&chunk_cache_size, &write_chunk_cache_size, &readBuffering, &writeBuffering);
-	hdf5_utils.readOptions(uri, &compression_enabled, &readBuffering, &chunk_cache_size,  &writeBuffering,  &write_chunk_cache_size, 
+	hdf5_utils.readOptions(uri, &compression_enabled, &readBuffering, &chunk_cache_size,  &writeBuffering,  &write_chunk_cache_size,
     &HDF5Utils::debug);
 
 	if (writing_mode_) {
@@ -48,7 +48,7 @@ bool HDF5DataSetHandler::operator==(const HDF5DataSetHandler &other) const {
 
 void HDF5DataSetHandler::writeBuffer() {
     herr_t status = H5Dwrite(dataset_id, dtype_id, H5S_ALL, H5S_ALL, H5P_DEFAULT, buffer);
-    
+
             if (status < 0) {
                 char error_message[200];
                 sprintf(error_message, "Unable to write HDF5 dataset for SHAPE: %s\n", tensorized_path.c_str());
@@ -83,7 +83,7 @@ std::string HDF5DataSetHandler::getName() const
     return this->tensorized_path;
 }
 
-bool HDF5DataSetHandler::isShapeDataset() const 
+bool HDF5DataSetHandler::isShapeDataset() const
 {
 	return shape_dataset;
 }
@@ -133,7 +133,7 @@ int HDF5DataSetHandler::computeShapeFromDimsVector(std::vector<int> &v) {
     return shape;
 }
 
-hsize_t * HDF5DataSetHandler::getLargestDims() 
+hsize_t * HDF5DataSetHandler::getLargestDims()
 {
     return largest_dims;
 }
@@ -183,19 +183,19 @@ int HDF5DataSetHandler::getTimeWriteOffset() const {
     return timeWriteOffset;
 }
 
-void HDF5DataSetHandler::open(const char *dataset_name, hid_t loc_id, hid_t * dataset_id, int dim, 
+void HDF5DataSetHandler::open(const char *dataset_name, hid_t loc_id, hid_t * dataset_id, int dim,
 int *size, int datatype, bool shape_dataset, bool create_chunk_cache, uri::Uri uri, int AOSRank, int *AOSSize) {
-        
+
 		this->tensorized_path = std::string(dataset_name);
         this->request_dim = dim;
         disableBufferingIfNotSupported(datatype, dim);
-		
+
 		if (datatype != alconst::char_data) {
 			if (dim > 0 && !isTimed && timed_AOS_index == -1 && size) {
 				this->slices_extension = size[dim - 1];
 			}
 	    }
-        
+
         if (create_chunk_cache) {
             hid_t dapl = H5Pcreate(H5P_DATASET_ACCESS);
             size_t rdcc_nbytes = chunk_cache_size;
@@ -209,9 +209,9 @@ int *size, int datatype, bool shape_dataset, bool create_chunk_cache, uri::Uri u
 			//printf("opening %s without chunk cache size\n", dataset_name);
             *dataset_id = H5Dopen2(loc_id, dataset_name, H5P_DEFAULT);
         }
-        
+
         if (*dataset_id < 0) {
-            
+
 			if (slice_mode && H5Lexists(loc_id, dataset_name, H5P_DEFAULT) == 0) {
                     if (! (AOSRank != -1))
                          throw ALBackendException("HDF5Backend: unexpected AOSRank value in HDF5DataSetHandler::open()", LOG);
@@ -243,7 +243,7 @@ int *size, int datatype, bool shape_dataset, bool create_chunk_cache, uri::Uri u
             sprintf(error_message, "Unable to call H5Sget_simple_extent_dims for: %s\n", dataset_name);
             throw ALBackendException(error_message, LOG);
         }
-		
+
 		if (datatype != alconst::char_data) {
     		this->AOSRank = this->dataset_rank - dim;
             //printf("HDF5DataSetHandler::open:this->AOSRank=%d, this->dataset_rank=%d, dim=%d\n", this->AOSRank, this->dataset_rank, dim);
@@ -271,7 +271,7 @@ void HDF5DataSetHandler::showDims(std::string context) {
     for (int i = 0; i < dataset_rank; i++) {
        std::cout << context << "-->showDims::dims[" << i << "]=" << dims[i] << std::endl;
        std::cout << context << "-->showDims::largest_dims[" << i << "]=" << largest_dims[i] << std::endl;
-    }		
+    }
 }
 
 void HDF5DataSetHandler::showAOSIndices(std::string context, const std::vector<int> &AOS_indices) {
@@ -294,14 +294,14 @@ void HDF5DataSetHandler::disableBufferingIfNotSupported(int datatype, int dim) {
 }
 
 void HDF5DataSetHandler::create(const char *dataset_name, hid_t * dataset_id, int datatype, hid_t loc_id, int dim, int *size, int AOSRank, int *AOSSize, bool shape_dataset, bool create_chunk_cache) {
-	
+
 	this->tensorized_path = std::string(dataset_name);
     this->dataset_rank = dim + AOSRank;
     this->AOSRank = AOSRank;
 	this->datatype = datatype;
 	this->shape_dataset = shape_dataset;
     this->request_dim = dim;
-    
+
     disableBufferingIfNotSupported(datatype, dim);
 
 	for (int i = 0; i < AOSRank; i++) { //AOS axis creation
@@ -343,7 +343,7 @@ void HDF5DataSetHandler::create(const char *dataset_name, hid_t * dataset_id, in
 		size_t vn = 1; //volume of the chunk, product of chunk size in each dimension
 		hsize_t chunk_dims_min[H5S_MAX_RANK];
         float M = 2. * 1024. * 1024.; //in MBytes
-        
+
         float Mmin = 10 * 1024.; //10 KByte
 		size_t vmin = (size_t) floor(Mmin / type_size);
 
@@ -404,7 +404,7 @@ void HDF5DataSetHandler::create(const char *dataset_name, hid_t * dataset_id, in
 				}
 			}
 		}
-		
+
 		size_t v  = vp*vn;
 		//printf("vp=%d, vmin=%d for dataset=%s\n", vp, vmin, getName().c_str());
 		if (v < vmin) {
@@ -413,7 +413,7 @@ void HDF5DataSetHandler::create(const char *dataset_name, hid_t * dataset_id, in
 				float cs = pow((float) vn, 1./((float)dataset_rank - AOSRank));
 				chunk_dims[i] = (int) cs;
 			}
-			
+
 		}
 
         //v = vp*vn;
@@ -438,7 +438,7 @@ void HDF5DataSetHandler::create(const char *dataset_name, hid_t * dataset_id, in
             int default_value = 0;
             H5Pset_fill_value(dcpl_id, dtype_id, &default_value);
         }
-		
+
         if (!create_chunk_cache) {
             rdcc_nbytes = 0;
         }
@@ -500,7 +500,7 @@ int HDF5DataSetHandler::setType() {
             dtype_id = H5Tcopy (H5T_C_S1);
             H5Tset_size(dtype_id, H5T_VARIABLE);
             type_size = H5Tget_size(dtype_id);
-			
+
             if (dim == 1) {
             } else if (dim == 2) {
                 type_size *= (hsize_t) dims[AOSRank];
@@ -513,7 +513,7 @@ int HDF5DataSetHandler::setType() {
             }
             break;
         }
-	
+
     default:
         throw ALBackendException("Data type not supported", LOG);
     }
@@ -540,7 +540,7 @@ void HDF5DataSetHandler::setTimeAxisOffset(const std::vector < int > &current_ar
         timeWriteOffset = initial_dims[AOSRank];
         dims[AOSRank] = dynamic_AOS_slices_extension;
     }
-    else if (isTimed && timed_AOS_index != -1 && timed_AOS_index <= AOSRank) { // shapes datasets are also concerned by this 
+    else if (isTimed && timed_AOS_index != -1 && timed_AOS_index <= AOSRank) { // shapes datasets are also concerned by this
         int slice_index = current_arrctx_indices[timed_AOS_index];
         dims[timed_AOS_index] = initial_dims[timed_AOS_index] + slice_index + 1; //update coordinate along the time axis, initial_dims were the dims at beginning of the put_slice
     }
@@ -552,7 +552,7 @@ void HDF5DataSetHandler::updateTimeAxisOffset(const std::vector < int > &current
 	if (! (dataset_id > 0))
         throw ALBackendException("HDF5Backend: unexpected value for dataset_id in HDF5DataSetHandler::updateTimeAxisOffset()", LOG);
 
-	if (isTimed && timed_AOS_index != -1 && timed_AOS_index <= AOSRank) { // shapes datasets are also concerned by this 
+	if (isTimed && timed_AOS_index != -1 && timed_AOS_index <= AOSRank) { // shapes datasets are also concerned by this
         int slice_index = current_arrctx_indices[timed_AOS_index];
         dims[timed_AOS_index] = initial_dims[timed_AOS_index] + slice_index + 1; //update coordinate along the time axis, initial_dims were the dims at beginning of the put_slice
     }
@@ -579,7 +579,7 @@ void HDF5DataSetHandler::extendDataSpaceForTimeSlices(int *size, int *AOSShapes,
         //std::cout << "slices_extension = " << slices_extension << std::endl;
     } else if (isTimed && timed_AOS_index != -1 && timed_AOS_index <= AOSRank) {
         largest_dims[timed_AOS_index] = dims[timed_AOS_index] + dynamic_AOS_slices_extension;
-    } 
+    }
     else{
         //std::cout << "no extension has occurred for " << getName() << std::endl;
     }
@@ -608,7 +608,7 @@ void HDF5DataSetHandler::setCurrentShapesAndExtend(int *size, int *AOSShapes) {
 }
 
 void HDF5DataSetHandler::setCurrentShapes(int *size, int *AOSShapes) {
-	
+
 	for (int i = 0; i < AOSRank; i++) {
 			if (! (slice_mode && isTimed && i == timed_AOS_index)) { //we don't update the time axis in slice mode of a timed AOS
 				dims[i] = (hsize_t) AOSShapes[i];
@@ -632,7 +632,7 @@ void HDF5DataSetHandler::setCurrentShapes(int *size, int *AOSShapes) {
 		}
     } else {
         if (dataset_rank == AOSRank) { //STR_0D type
-        } else if (dataset_rank == AOSRank + 1) { //STR_1D type 
+        } else if (dataset_rank == AOSRank + 1) { //STR_1D type
             dims[AOSRank] = (hsize_t) size[0];
 			if (dims[AOSRank] > largest_dims[AOSRank]) {
 				largest_dims[AOSRank] = dims[AOSRank];
@@ -648,7 +648,7 @@ void HDF5DataSetHandler::setCurrentShapesAndExtendForAOSDataSet(int *size, int *
 }
 
 void HDF5DataSetHandler::setCurrentShapesForAOSDataSet(int *size, int *AOSShapes) {
-	
+
 	for (int i = 0; i < AOSRank; i++) {
 			if (! (slice_mode && isTimed && i == timed_AOS_index)) { //we don't update the time axis in slice mode of a timed AOS
 				dims[i] = (hsize_t) AOSShapes[i];
@@ -766,7 +766,7 @@ void HDF5DataSetHandler::write_buffers() {
                 status = H5Dwrite(dataset_id, dtype_id, H5S_ALL, H5S_ALL, H5P_DEFAULT, v);
                 break;
             }
-    
+
         case alconst::double_data:
             {
                 double *v = full_double_data_set_buffer;
@@ -793,9 +793,9 @@ void HDF5DataSetHandler::fillFullBuffers() {
 
     HDF5Utils hdf5_utils;
     switch (datatype) {
-        
-    case alconst::integer_data: 
-        {   
+
+    case alconst::integer_data:
+        {
             std::vector<int *> &buffers = int_data_set_buffer;
             if (buffers.size() == 0)
                 break;
@@ -824,14 +824,14 @@ void HDF5DataSetHandler::fillFullBuffers() {
                 int shape = computeShapeFromDimsVector(requests_shapes[request]);
                 if (getRank() != request_dim) {
                     int index;
-                    if (request_dim != 0){ 
+                    if (request_dim != 0){
                         std::vector<int> indices = request_arrctx_indices;
                         indices.push_back(0);
                         index = hdf5_utils.indices_to_flat_index(indices, getLargestDims());
                     }
                     else{
                         index = hdf5_utils.indices_to_flat_index(request_arrctx_indices, getLargestDims());
-                    } 
+                    }
                     for (int i = 0; i < shape; i++){
                         v[index] = buffer[i];
                         index++;
@@ -850,7 +850,7 @@ void HDF5DataSetHandler::fillFullBuffers() {
             full_int_data_set_buffer = v;
             break;
         }
-    case alconst::double_data: 
+    case alconst::double_data:
         {
             std::vector<double *> &buffers = double_data_set_buffer;
             if (buffers.size() == 0)
@@ -880,18 +880,18 @@ void HDF5DataSetHandler::fillFullBuffers() {
                 int shape = computeShapeFromDimsVector(requests_shapes[request]);
                 if (getRank() != request_dim) {
                     int index;
-                    if (request_dim != 0){ 
+                    if (request_dim != 0){
                         std::vector<int> indices = request_arrctx_indices;
                         indices.push_back(0);
                         index = hdf5_utils.indices_to_flat_index(indices, getLargestDims());
                     }
                     else{
                         index = hdf5_utils.indices_to_flat_index(request_arrctx_indices, getLargestDims());
-                    } 
+                    }
                     for (int i = 0; i < shape; i++){
                         v[index] = buffer[i];
                         index++;
-                    } 
+                    }
                 }
                 else {
                     if (request_dim == 0) {
@@ -909,8 +909,8 @@ void HDF5DataSetHandler::fillFullBuffers() {
             break;
         }
 
-    case alconst::char_data: 
-        {   
+    case alconst::char_data:
+        {
             std::vector<char *> &buffers = data_sets_buffers;
             if (buffers.size() == 0) {
                 break;
@@ -944,7 +944,7 @@ void HDF5DataSetHandler::fillFullBuffers() {
                     full_data_sets_buffers[0] = strdup(buffer);
                 }
                 ++it;
-                request++; 
+                request++;
             }
             break;
         }
@@ -1089,7 +1089,7 @@ void HDF5DataSetHandler::readIntNDFromBuffer(HDF5HsSelectionReader & hsSelection
         indices.push_back(0);
         int index = hdf5_utils.indices_to_flat_index(indices, hsSelectionReader.getDataSpaceDims());
         memcpy(*data, v+index, shape*sizeof(int));
-        
+
     }
     else {
         memcpy(*data, v, shape*sizeof(int));
@@ -1112,7 +1112,7 @@ void HDF5DataSetHandler::readDoubleNDFromBuffer(HDF5HsSelectionReader & hsSelect
         indices.push_back(0);
         int index = hdf5_utils.indices_to_flat_index(indices, hsSelectionReader.getDataSpaceDims());
         memcpy(*data, v+index, shape*sizeof(double));
-    } 
+    }
     else {
         memcpy(*data, v, shape*sizeof(double));
     }
@@ -1157,7 +1157,7 @@ void HDF5DataSetHandler::createDoubleBuffer(HDF5HsSelectionReader & hsSelectionR
 void HDF5DataSetHandler::readUsingHyperslabs(const std::vector < int >&current_arrctx_indices, int slice_mode, bool is_dynamic, bool isTimed, int timed_AOS_index, int slice_index, void **data, bool read_strings) {
     HDF5HsSelectionReader & hsSelectionReader = *selection_reader;
     hsSelectionReader.setHyperSlabs(slice_mode, is_dynamic, isTimed, slice_index, timed_AOS_index, current_arrctx_indices);
-   
+
     herr_t status = -1;
     //printf("inside readUsingHyperslabs\n");
     if (!read_strings) {
@@ -1165,40 +1165,48 @@ void HDF5DataSetHandler::readUsingHyperslabs(const std::vector < int >&current_a
         status = H5Dread(dataset_id, hsSelectionReader.dtype_id, hsSelectionReader.memspace, hsSelectionReader.dataspace, H5P_DEFAULT, *data);
     }
     else {
-        int size[H5S_MAX_RANK]; 
+        int size[H5S_MAX_RANK];
         hsSelectionReader.getSize(size, slice_mode, is_dynamic);
         int strings_count = size[0];
-        std::vector<char*> t(strings_count, NULL);
-        status = H5Dread(dataset_id, hsSelectionReader.dtype_id, hsSelectionReader.memspace, hsSelectionReader.dataspace, H5P_DEFAULT, (char **) &t[0]);
+        if (strings_count <= 0) {
+          // No strings to read - allocate an empty result
+          *data = (void*)malloc(1);
+          ((char*)*data)[0] = '\0';
+          status = 0;
+        } else {
+          std::vector<char*> t(strings_count, NULL);
+          status =
+              H5Dread(dataset_id, hsSelectionReader.dtype_id,
+                      hsSelectionReader.memspace, hsSelectionReader.dataspace,
+                      H5P_DEFAULT, (char**)&t[0]);
 
-        std::vector<std::string> strs(strings_count);
-        int maxlength = 0;
-        for (int i = 0; i < strings_count; i++) {
-             if (t[i] != NULL)
-                strs[i] = std::string(t[i]);
-             else {
-                strs[i] = std::string("");
-                continue;
-             }
-             //printf("strs[%d]=%s\n", i, strs[i].c_str());
-             if ((int) strs[i].length() > maxlength)
-                maxlength = strs[i].length();
+          std::vector<std::string> strs(strings_count);
+          int maxlength = 0;
+          for (int i = 0; i < strings_count; i++) {
+            if (t[i] != NULL)
+              strs[i] = std::string(t[i]);
+            else {
+              strs[i] = std::string("");
+              continue;
+            }
+            // printf("strs[%d]=%s\n", i, strs[i].c_str());
+            if ((int)strs[i].length() > maxlength) maxlength = strs[i].length();
+          }
+          // allocate 1 additional char so all strings are definitely
+          // null-terminated:
+          *data = (void*)malloc(sizeof(char) * (strings_count * maxlength + 1));
+          char* p = (char*)*data;
+          memset(p, 0, strings_count * maxlength + 1);
+          for (int i = 0; i < strings_count; i++) {
+            char* q = const_cast<char*>(strs[i].data());
+            memcpy(p + i * maxlength, q, strs[i].length());
+          }
+          for (int i = 0; i < strings_count; i++) free(t[i]);
+          size[1] = maxlength;
+          hsSelectionReader.setSize(size, 2);
         }
-        // allocate 1 additional char so all strings are definitely null-terminated:
-        *data = (void*) malloc(sizeof(char) * (strings_count * maxlength + 1));
-        char* p = (char *) *data;
-        memset(p, 0, strings_count * maxlength + 1);
-        for(int i=0; i < strings_count; i++)
-		{
-			char* q = const_cast<char *> (strs[i].data());
-			memcpy(p + i * maxlength, q, strs[i].length());
-		}
-        for (int i = 0; i < strings_count; i++)
-          free(t[i]);
-        size[1] = maxlength;
-        hsSelectionReader.setSize(size, 2);
     }
-        
+
     if (status < 0) {
         char error_message[200];
         sprintf(error_message, "-->Unable to read dataset: %s\n", getName().c_str());

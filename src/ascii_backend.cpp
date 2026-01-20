@@ -152,8 +152,8 @@ void AsciiBackend::openPulse(DataEntryContext *ctx,
   }
   */
 
-  
-  
+
+
 }
 
 
@@ -213,11 +213,13 @@ void AsciiBackend::beginAction(OperationContext *ctx)
   }
 
   switch(ctx->getAccessmode()) {
-  case READ_OP : 
-    this->writemode = false; 
+  case READ_OP :
+    this->writemode = false;
     this->pulsefile.open(this->fname, std::ios::in);
     if (this->pulsefile.fail())
       throw ALBackendException("Failed to open file "+this->fname+" in read mode",LOG);
+    this->curcontent.str(std::string());
+    this->curcontent.clear();
     this->curcontent << this->pulsefile.rdbuf();
     this->curcontent_map.clear();
     while (std::getline(this->curcontent, this->curline)) {
@@ -232,13 +234,13 @@ void AsciiBackend::beginAction(OperationContext *ctx)
     }
     this->curcontent.clear(); // clear eof bit
     break;
-  case WRITE_OP: 
-    this->writemode = true; 
+  case WRITE_OP:
+    this->writemode = true;
     this->pulsefile.open(this->fname, std::ios::out|std::ios::trunc);
     if (this->pulsefile.fail())
       throw ALBackendException("Failed to open file "+this->fname+" in write mode",LOG);
     break;
-  default: 
+  default:
     throw ALBackendException("Unsupported access mode for ASCII Backend!",LOG);
     break;
   }
@@ -273,7 +275,7 @@ void AsciiBackend::endAction(Context *ctx)
 
 
 
-std::string AsciiBackend::getArraystructPath(ArraystructContext *aosctx) 
+std::string AsciiBackend::getArraystructPath(ArraystructContext *aosctx)
 {
   std::string path = "";
   std::string curr = "";
@@ -282,8 +284,8 @@ std::string AsciiBackend::getArraystructPath(ArraystructContext *aosctx)
     curr = "/"+actx->getPath()+"["+std::to_string(actx->getIndex())+"]";
     path.insert(0,curr);
     actx = actx->getParent();
-  } 
-  
+  }
+
   return path;
 }
 
@@ -291,7 +293,7 @@ std::string AsciiBackend::getArraystructPath(ArraystructContext *aosctx)
 
 void AsciiBackend::writeData(Context *ctx,
 			     std::string fieldname,
-			     std::string timebasename, 
+			     std::string timebasename,
 			     void* data,
 			     int datatype,
 			     int dim,
@@ -303,7 +305,7 @@ void AsciiBackend::writeData(Context *ctx,
   //DBG//  std::cout << "WRONG, pulsefile is not open here!\n";
   //DBG//if (this->pulsefile.fail())
   //DBG//  std::cout << "WRONG, failbit or badbit detected!\n";
-  
+
   if (ctx->getType()==CTX_OPERATION_TYPE) {
     this->pulsefile << this->idsname << "/" << fieldname << "\n";
   }
@@ -319,7 +321,7 @@ void AsciiBackend::writeData(Context *ctx,
       this->pulsefile << std::to_string(size[i]) << " ";
     this->pulsefile << "\n";
   }
-  
+
   switch(datatype) {
   case CHAR_DATA:
     this->writeData((char *)data, dim, size);
@@ -344,7 +346,7 @@ void AsciiBackend::writeData(Context *ctx,
 
 void AsciiBackend::writeData(const char *data,
 			     int dim,
-			     int *size) 
+			     int *size)
 {
   switch(dim){
   case 0:
@@ -371,7 +373,7 @@ template <typename T>
 void writeDataTemp(const T *data,
 		   int dim,
 		   int *size,
-		   std::fstream& pulsefile) 
+		   std::fstream& pulsefile)
 {
   switch(dim){
   case 0:
@@ -401,8 +403,8 @@ void writeDataTemp(const T *data,
       }
     break;
   case 4:
-    for (int l=0; l<size[3]; l++) 
-      for (int k=0; k<size[2]; k++) 
+    for (int l=0; l<size[3]; l++)
+      for (int k=0; k<size[2]; k++)
 	for (int j=0; j<size[1]; j++) {
 	  for (int i=0; i<size[0]; i++) {
 	    pulsefile << std::scientific << std::setprecision(16) << data[l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] << " ";
@@ -411,9 +413,9 @@ void writeDataTemp(const T *data,
 	}
     break;
   case 5:
-    for (int m=0; m<size[4]; m++) 
-      for (int l=0; l<size[3]; l++) 
-	for (int k=0; k<size[2]; k++) 
+    for (int m=0; m<size[4]; m++)
+      for (int l=0; l<size[3]; l++)
+	for (int k=0; k<size[2]; k++)
 	  for (int j=0; j<size[1]; j++) {
 	    for (int i=0; i<size[0]; i++) {
 	      pulsefile << std::scientific << std::setprecision(16) << data[m*size[3]*size[2]*size[1]*size[0]+l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] << " ";
@@ -422,10 +424,10 @@ void writeDataTemp(const T *data,
 	  }
     break;
   case 6:
-    for (int n=0; n<size[5]; n++) 
-      for (int m=0; m<size[4]; m++) 
-	for (int l=0; l<size[3]; l++) 
-	  for (int k=0; k<size[2]; k++) 
+    for (int n=0; n<size[5]; n++)
+      for (int m=0; m<size[4]; m++)
+	for (int l=0; l<size[3]; l++)
+	  for (int k=0; k<size[2]; k++)
 	    for (int j=0; j<size[1]; j++) {
 	      for (int i=0; i<size[0]; i++) {
 		pulsefile << std::scientific << std::setprecision(16) << data[n*size[4]*size[3]*size[2]*size[1]*size[0]+m*size[3]*size[2]*size[1]*size[0]+l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] << " ";
@@ -434,11 +436,11 @@ void writeDataTemp(const T *data,
 	    }
     break;
   case 7:
-    for (int o=0; o<size[6]; o++) 
-      for (int n=0; n<size[5]; n++) 
-	for (int m=0; m<size[4]; m++) 
-	  for (int l=0; l<size[3]; l++) 
-	    for (int k=0; k<size[2]; k++) 
+    for (int o=0; o<size[6]; o++)
+      for (int n=0; n<size[5]; n++)
+	for (int m=0; m<size[4]; m++)
+	  for (int l=0; l<size[3]; l++)
+	    for (int k=0; k<size[2]; k++)
 	      for (int j=0; j<size[1]; j++) {
 		for (int i=0; i<size[0]; i++) {
 		  pulsefile << std::scientific << std::setprecision(16) << data[o*size[5]*size[4]*size[3]*size[2]*size[1]*size[0]+n*size[4]*size[3]*size[2]*size[1]*size[0]+n*size[3]*size[2]*size[1]*size[0]+l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] << " ";
@@ -459,7 +461,7 @@ void AsciiBackend::writeData(const std::complex<double>* data, int dim, int* siz
 
 int AsciiBackend::readData(Context *ctx,
 			   std::string fieldname,
-			   std::string timebasename, 
+			   std::string timebasename,
 			   void** data,
 			   int* datatype,
 			   int* dim,
@@ -486,24 +488,25 @@ int AsciiBackend::readData(Context *ctx,
     return 0;
   }
 
+  this->curcontent.clear();
   this->curcontent.seekg((*seekpos).second);
   this->curline = pathname;
 
   if (this->curline == pathname) { // found, process the content
-    std::getline(this->curcontent,this->curline,':'); 
+    std::getline(this->curcontent,this->curline,':');
     this->curcontent >> *datatype;
-    std::getline(this->curcontent,this->curline,':'); 
+    std::getline(this->curcontent,this->curline,':');
     this->curcontent >> *dim;
     int totsize = 1;
     if (*dim>0) {
-      std::getline(this->curcontent,this->curline,':'); 
+      std::getline(this->curcontent,this->curline,':');
       for (int i=0; i<*dim; i++) {
 	this->curcontent >> size[i];
 	totsize *= size[i];
       }
     }
     std::getline(this->curcontent,this->curline); // consume current dim or size line
-    if (totsize == 0 && (*dim == 0 || size[0] == 0 || *datatype != CHAR_DATA)) { 
+    if (totsize == 0 && (*dim == 0 || size[0] == 0 || *datatype != CHAR_DATA)) {
       // consume empty line, unless this is a STR_1D with a single empty string (IMAS-4690)
       std::getline(this->curcontent,this->curline);
       return 0;
@@ -526,7 +529,7 @@ int AsciiBackend::readData(Context *ctx,
       throw ALBackendException("Unsupported data type for ASCII Backend!",LOG);
       break;
     }
-    
+
     std::getline(this->curcontent,this->curline); // consume rest of line
     this->curline = "";
   }
@@ -537,7 +540,7 @@ int AsciiBackend::readData(Context *ctx,
 
 void AsciiBackend::readData(char **data,
 			    int dim,
-			    int *size) 
+			    int *size)
 {
   switch(dim){
   case 0:
@@ -567,67 +570,67 @@ template <typename T>
 void readDataTemp(T **data,
 		  int dim,
 		  int *size,
-		  std::stringstream& curcontent) 
+		  std::stringstream& curcontent)
 {
   switch(dim){
   case 0:
-    *data = static_cast<T*>(malloc(sizeof(T)));   
-    curcontent >> temp_imanip<T>() >> (*data)[0] >> temp_imanip<T>(); 
+    *data = static_cast<T*>(malloc(sizeof(T)));
+    curcontent >> temp_imanip<T>() >> (*data)[0] >> temp_imanip<T>();
     break;
   case 1:
     *data = static_cast<T*>(malloc(size[0]*sizeof(T)));
     for (int i=0; i<size[0]; i++)
       curcontent >> temp_imanip<T>() >> (*data)[i] >> temp_imanip<T>();
     break;
-  case 2: 
+  case 2:
     *data = static_cast<T*>(malloc(size[0]*size[1]*sizeof(T)));
-    for (int j=0; j<size[1]; j++) 
-      for (int i=0; i<size[0]; i++) 
+    for (int j=0; j<size[1]; j++)
+      for (int i=0; i<size[0]; i++)
 	curcontent >> temp_imanip<T>() >> (*data)[j*size[0]+i] >> temp_imanip<T>();
     break;
   case 3:
     *data = static_cast<T*>(malloc(size[0]*size[1]*size[2]*sizeof(T)));
     for (int k=0; k<size[2]; k++)
-      for (int j=0; j<size[1]; j++) 
-	for (int i=0; i<size[0]; i++) 
+      for (int j=0; j<size[1]; j++)
+	for (int i=0; i<size[0]; i++)
 	  curcontent >> temp_imanip<T>() >> (*data)[k*size[0]*size[1]+j*size[0]+i] >> temp_imanip<T>();
     break;
   case 4:
     *data = static_cast<T*>(malloc(size[0]*size[1]*size[2]*size[3]*sizeof(T)));
-    for (int l=0; l<size[3]; l++) 
-      for (int k=0; k<size[2]; k++) 
-	for (int j=0; j<size[1]; j++) 
-	  for (int i=0; i<size[0]; i++) 
+    for (int l=0; l<size[3]; l++)
+      for (int k=0; k<size[2]; k++)
+	for (int j=0; j<size[1]; j++)
+	  for (int i=0; i<size[0]; i++)
 	    curcontent >> temp_imanip<T>() >> (*data)[l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] >> temp_imanip<T>();
     break;
   case 5:
     *data = static_cast<T*>(malloc(size[0]*size[1]*size[2]*size[3]*size[4]*sizeof(T)));
-    for (int m=0; m<size[4]; m++) 
-      for (int l=0; l<size[3]; l++) 
-	for (int k=0; k<size[2]; k++) 
-	  for (int j=0; j<size[1]; j++) 
-	    for (int i=0; i<size[0]; i++) 
+    for (int m=0; m<size[4]; m++)
+      for (int l=0; l<size[3]; l++)
+	for (int k=0; k<size[2]; k++)
+	  for (int j=0; j<size[1]; j++)
+	    for (int i=0; i<size[0]; i++)
 	      curcontent >> temp_imanip<T>() >> (*data)[m*size[3]*size[2]*size[1]*size[0]+l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] >> temp_imanip<T>();
     break;
   case 6:
     *data = static_cast<T*>(malloc(size[0]*size[1]*size[2]*size[3]*size[4]*size[5]*sizeof(T)));
-    for (int n=0; n<size[5]; n++) 
-      for (int m=0; m<size[4]; m++) 
-	for (int l=0; l<size[3]; l++) 
-	  for (int k=0; k<size[2]; k++) 
-	    for (int j=0; j<size[1]; j++) 
-	      for (int i=0; i<size[0]; i++) 
+    for (int n=0; n<size[5]; n++)
+      for (int m=0; m<size[4]; m++)
+	for (int l=0; l<size[3]; l++)
+	  for (int k=0; k<size[2]; k++)
+	    for (int j=0; j<size[1]; j++)
+	      for (int i=0; i<size[0]; i++)
 		curcontent >> temp_imanip<T>() >> (*data)[n*size[4]*size[3]*size[2]*size[1]*size[0]+m*size[3]*size[2]*size[1]*size[0]+l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] >> temp_imanip<T>();
     break;
   case 7:
     *data = static_cast<T*>(malloc(size[0]*size[1]*size[2]*size[3]*size[4]*size[5]*size[6]*sizeof(T)));
-    for (int o=0; o<size[6]; o++) 
-      for (int n=0; n<size[5]; n++) 
-	for (int m=0; m<size[4]; m++) 
-	  for (int l=0; l<size[3]; l++) 
-	    for (int k=0; k<size[2]; k++) 
-	      for (int j=0; j<size[1]; j++) 
-		for (int i=0; i<size[0]; i++) 
+    for (int o=0; o<size[6]; o++)
+      for (int n=0; n<size[5]; n++)
+	for (int m=0; m<size[4]; m++)
+	  for (int l=0; l<size[3]; l++)
+	    for (int k=0; k<size[2]; k++)
+	      for (int j=0; j<size[1]; j++)
+		for (int i=0; i<size[0]; i++)
 		  curcontent >> temp_imanip<T>() >> (*data)[o*size[5]*size[4]*size[3]*size[2]*size[1]*size[0]+n*size[4]*size[3]*size[2]*size[1]*size[0]+n*size[3]*size[2]*size[1]*size[0]+l*size[2]*size[1]*size[0]+k*size[1]*size[0]+j*size[0]+i] >> temp_imanip<T>();
     break;
   default:
@@ -701,7 +704,7 @@ void AsciiBackend::get_occurrences(Context* ctx, const  char* ids_name, int** oc
 
   *size = occurrences.size();
   *occurrences_list = (int*) malloc(sizeof(int)*occurrences.size());
-  for (std::size_t i = 0; i < occurrences.size(); i++) 
+  for (std::size_t i = 0; i < occurrences.size(); i++)
     (*occurrences_list)[i] = occurrences[i];
 }
 
